@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { useSession } from "next-auth/react";
 import React from "react";
+import { isSuperAdmin } from "@/lib/roles";
 
 type ExportType = "accounts" | "listings" | "revenue" | "audit-logs";
 
@@ -35,6 +36,7 @@ const exportCards: Array<{
   title: string;
   description: string;
   icon: string;
+  superAdminOnly?: boolean;
 }> = [
   {
     key: "accounts",
@@ -56,9 +58,10 @@ const exportCards: Array<{
   },
   {
     key: "audit-logs",
-    title: "Audit Logs",
-    description: "Export complete system audit trail",
+    title: "Activity Log",
+    description: "Export the complete admin activity log",
     icon: "📋",
+    superAdminOnly: true,
   },
 ];
 
@@ -155,7 +158,9 @@ function DataExport() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {exportCards.map((card) => {
+          {exportCards
+            .filter((card) => !card.superAdminOnly || isSuperAdmin(session?.user?.role))
+            .map((card) => {
             const isCurrent =
               exportMutation.isPending && exportMutation.variables === card.key;
 

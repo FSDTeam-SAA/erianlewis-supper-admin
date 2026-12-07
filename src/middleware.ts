@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
-import { isAdminRole } from "./lib/roles";
+import { isAdminRole, isSuperAdmin } from "./lib/roles";
 
 // Must match SESSION_COOKIE_NAME in src/lib/auth.ts (not imported: middleware runs on the edge)
 const COOKIE_NAME = "next-auth.session-token-delivaryboy";
+
+// Pages only the super admin may open (the backend enforces the same on its APIs)
+const SUPER_ADMIN_PATHS = ["/activity-log", "/audit-logs"];
+const isSuperAdminPath = (pathname: string) =>
+  SUPER_ADMIN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
 export async function middleware(request: NextRequest) {
   const token = await getToken({
@@ -27,6 +32,10 @@ export async function middleware(request: NextRequest) {
   }
 
   if (hasValidSession && isSigninPage) {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
+
+  if (hasValidSession && isSuperAdminPath(pathname) && !isSuperAdmin(token?.role)) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
