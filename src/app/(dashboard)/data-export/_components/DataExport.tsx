@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react";
 import React from "react";
 import { isSuperAdmin } from "@/lib/roles";
 
-type ExportType = "accounts" | "listings" | "revenue" | "audit-logs";
+type ExportType = "accounts" | "listings" | "audit-logs";
 
 interface ExportApiResponse {
   status: boolean;
@@ -49,12 +49,6 @@ const exportCards: Array<{
     title: "All Listings",
     description: "Export all property listings with Owner Details",
     icon: "🏠",
-  },
-  {
-    key: "revenue",
-    title: "Revenue Data",
-    description: "Export subscription and revenue information",
-    icon: "💰",
   },
   {
     key: "audit-logs",

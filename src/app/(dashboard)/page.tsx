@@ -59,12 +59,16 @@ function Page() {
   if (status === "loading") return <DashboardSkeleton />;
 
   return (
-    <div className="container mx-auto">
-      <CommendCenter summary={commandCenterData?.summary} listings={commandCenterData?.listings} isLoading={isLoading} />
+    <div className="container mx-auto px-3 sm:px-4">
+      <CommendCenter
+        summary={commandCenterData?.summary}
+        accounts={commandCenterData?.accounts}
+        listings={commandCenterData?.listings}
+        isLoading={isLoading}
+      />
       {!isLoading && (
         <>
           <AbandonedSignups
-            subscriptionBreakdown={commandCenterData?.subscriptionBreakdown}
             listingsByIsland={commandCenterData?.listingsByIsland}
             accountsByIsland={commandCenterData?.accountsByIsland}
           />

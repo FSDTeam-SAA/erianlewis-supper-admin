@@ -34,7 +34,6 @@ interface AccountDetails {
   gender?: string;
   profileImage?: string;
   accountStatus?: AccountStatus;
-  hasActiveSubscription?: boolean;
   isVerified?: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -42,18 +41,6 @@ interface AccountDetails {
     businessName?: string;
     aboutBusiness?: string;
     numberOfProperties?: number;
-  } | null;
-  subscription?: {
-    startDate?: string | null;
-    endDate?: string | null;
-    planId?: {
-      title?: string;
-      name?: string;
-      price?: number;
-      billingCycle?: string;
-      maxProperties?: number;
-      displayFeatures?: string[];
-    } | null;
   } | null;
   searchUsage?: {
     used?: number;
@@ -286,70 +273,6 @@ export function AccoutntModal({ id }: { id: string }) {
               )}
             </div>
 
-            <div className="rounded-xl border border-gray-200 bg-white p-4">
-              <h3 className="text-sm font-semibold text-gray-900 mb-3">Subscription</h3>
-              {isLoading ? (
-                <p className="text-sm text-gray-500">Loading subscription details...</p>
-              ) : (
-                <>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-3 mb-3">
-                    <div>
-                      <p className="text-xs text-gray-400">Plan</p>
-                      <p className="text-sm font-medium text-gray-800">
-                        {singleAccount?.subscription?.planId?.title ||
-                          singleAccount?.subscription?.planId?.name ||
-                          "N/A"}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-400">Price</p>
-                      <p className="text-sm font-medium text-gray-800">${singleAccount?.subscription?.planId?.price ?? 0}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-400">Billing Cycle</p>
-                      <p className="text-sm font-medium text-gray-800 capitalize">
-                        {singleAccount?.subscription?.planId?.billingCycle || "N/A"}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-400">Max Properties</p>
-                      <p className="text-sm font-medium text-gray-800">{singleAccount?.subscription?.planId?.maxProperties ?? 0}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-400">Start Date</p>
-                      <p className="text-sm font-medium text-gray-800">
-                        {formatDate(singleAccount?.subscription?.startDate)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-400">End Date</p>
-                      <p className="text-sm font-medium text-gray-800">{formatDate(singleAccount?.subscription?.endDate)}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-400">Search Used</p>
-                      <p className="text-sm font-medium text-gray-800">{singleAccount?.searchUsage?.used ?? 0}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-400">Verified</p>
-                      <p className="text-sm font-medium text-gray-800">{singleAccount?.isVerified ? "Yes" : "No"}</p>
-                    </div>
-                  </div>
-
-                  {!!singleAccount?.subscription?.planId?.displayFeatures?.length && (
-                    <div className="border-t border-gray-100 pt-3">
-                      <p className="text-xs text-gray-400 mb-2">Plan Features</p>
-                      <ul className="space-y-1">
-                        {singleAccount.subscription.planId.displayFeatures.map((feature) => (
-                          <li key={feature} className="text-sm text-gray-700">
-                            • {feature}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
           </div>
 
           <div className="px-4 pb-4">

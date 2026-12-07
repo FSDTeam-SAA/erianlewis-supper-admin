@@ -10,8 +10,6 @@ import {
   Users,
   Building2,
   Star,
-  DollarSign,
-  CreditCard,
   Mail,
   FileText,
   MessageSquare,
@@ -28,14 +26,12 @@ type NavItem = {
 };
 
 const navItems: NavItem[] = [
-  { label: "Commend Center", icon: Activity, href: "/" },
+  { label: "Command Center", icon: Activity, href: "/" },
   { label: "Island", icon: Map, href: "/island" },
   { label: "Accounts", icon: Users, href: "/accounts" },
   { label: "Category", icon: Map, href: "/category" },
   { label: "Listing", icon: Building2, href: "/listing" },
   { label: "Reviews", icon: Star, href: "/reviews" },
-  { label: "Billing", icon: DollarSign, href: "/billing" },
-  { label: "Manage Plans", icon: CreditCard, href: "/plan" },
   { label: "Management Inquires", icon: Mail, href: "/inquires" },
   { label: "Admins", icon: ShieldCheck, href: "/admins", superAdminOnly: true },
   { label: "Activity Log", icon: FileText, href: "/activity-log", superAdminOnly: true },
