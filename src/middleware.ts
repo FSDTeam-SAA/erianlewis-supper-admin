@@ -7,7 +7,7 @@ import { isAdminRole, isSuperAdmin } from "./lib/roles";
 const COOKIE_NAME = "next-auth.session-token-delivaryboy";
 
 // Pages only the super admin may open (the backend enforces the same on its APIs)
-const SUPER_ADMIN_PATHS = ["/activity-log", "/audit-logs"];
+const SUPER_ADMIN_PATHS = ["/admins", "/activity-log", "/audit-logs"];
 const isSuperAdminPath = (pathname: string) =>
   SUPER_ADMIN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 

@@ -4,11 +4,16 @@ import { Shield, Lock } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { isSuperAdmin } from "@/lib/roles";
 
 function Header() {
   const session = useSession();
   const email = session?.data?.user?.email;
   const token = session?.data?.user?.accessToken;
+  const role = session?.data?.user?.role;
+  const superAdmin = isSuperAdmin(role);
+  const roleLabel = superAdmin ? "Super admin" : "Admin";
+  const displayName = session?.data?.user?.name?.trim() || email || "";
   const [openAccessModal, setOpenAccessModal] = useState(false);
   const [openLogoutConfirm, setOpenLogoutConfirm] = useState(false);
 
@@ -89,40 +94,33 @@ function Header() {
   return (
     <>
       <header className="w-full" style={{ background: "linear-gradient(90deg, #4F46E5 0%, #7C3AED 100%)" }}>
-        <div className="h-[159px] flex items-center justify-between container mx-auto">
-        {/* Left Section */}
-          <div className="flex items-center gap-4">
-          {/* Shield Icon */}
-            <div className="flex items-center justify-center">
-              <Shield className="w-12 h-12 text-white/80 stroke-[1.5]" />
-            </div>
-
-          {/* Title & Subtitle */}
-            <div className="flex flex-col">
-              <h1 className="text-white font-bold text-[32px] leading-[100%]">
-                Superadmin Control Center
-
-
+        <div className="container mx-auto px-4 py-6 md:py-0 md:h-[159px] flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          {/* Left Section */}
+          <div className="flex items-center gap-3 md:gap-4 min-w-0">
+            <Shield className="w-9 h-9 md:w-12 md:h-12 shrink-0 text-white/80 stroke-[1.5]" />
+            <div className="flex flex-col min-w-0">
+              <h1 className="text-white font-bold text-xl sm:text-2xl md:text-[32px] leading-tight md:leading-[100%]">
+                {superAdmin ? "Superadmin Control Center" : "Admin Control Center"}
               </h1>
-              <div className="mt-6">
-                <p className="text-white text-base mt-0.5 font-normal leading-[100%]">
-                  Platform Owner Dashboard · Full System Authority
+              <div className="mt-2 md:mt-6">
+                <p className="text-white text-sm md:text-base font-normal leading-snug">
+                  {superAdmin ? "Platform Owner Dashboard · Full System Authority" : "Platform Admin Dashboard"}
                 </p>
-                <p className="text-white text-base mt-3 font-normal leading-[100%]">
+                <p className="text-white/90 text-sm md:text-base mt-1 md:mt-3 font-normal leading-snug break-all">
                   Access : {email}
                 </p>
               </div>
             </div>
           </div>
 
-        {/* Right Section */}
+          {/* Right Section */}
           <button
             onClick={() => setOpenAccessModal(true)}
-            className="flex items-center gap-2 rounded-md px-4 py-2 bg-[#FFFFFF1A] hover:bg-white/20 transition-colors"
+            className="flex items-center gap-2 self-start md:self-auto max-w-full rounded-md px-4 py-2 bg-[#FFFFFF1A] hover:bg-white/20 transition-colors"
           >
-            <Lock className="w-4 h-4 text-white/80" />
-            <span className="text-white text-sm font-medium">
-              Superadmin (erian264)
+            <Lock className="w-4 h-4 shrink-0 text-white/80" />
+            <span className="text-white text-sm font-medium truncate">
+              {displayName} · {roleLabel}
             </span>
           </button>
         </div>
@@ -137,7 +135,10 @@ function Header() {
         >
           <div className="bg-white w-full max-w-[560px] rounded-xl shadow-2xl p-4">
             <div className="flex items-center justify-between border-b border-gray-200 pb-3">
-              <p className="text-lg font-semibold text-gray-900">Superadmin Access Accounts</p>
+              <div className="min-w-0">
+                <p className="text-lg font-semibold text-gray-900">My account</p>
+                <p className="text-sm text-gray-500 truncate">{displayName} · {roleLabel}</p>
+              </div>
               <button
                 onClick={() => setOpenAccessModal(false)}
                 className="text-gray-500 hover:text-gray-700 text-xl leading-none"
@@ -160,7 +161,7 @@ function Header() {
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="New password(min8chars)"
+                  placeholder="New password (min 8 characters)"
                   className="w-full h-10 border border-gray-200 rounded-md px-3 text-sm focus:outline-none focus:border-red-400"
                 />
               </div>
@@ -182,7 +183,7 @@ function Header() {
                   onClick={() => setOpenLogoutConfirm(true)}
                   className="w-full h-11 border border-gray-200 rounded-md text-sm font-semibold text-gray-800 hover:bg-gray-50 transition-colors"
                 >
-                  Sign out of Superadmin
+                  Sign out
                 </button>
               </div>
             </div>

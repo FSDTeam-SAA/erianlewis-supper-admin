@@ -40,6 +40,25 @@ const refreshBackendToken = async (token: JWT): Promise<JWT> => {
   }
 };
 
+// How often the dashboard re-checks that its backend session is still valid.
+// A super admin can deactivate, delete or re-role an admin, which ends their
+// backend sessions at once; this check signs the dashboard out within a minute.
+const SESSION_CHECK_INTERVAL_MS = 60_000;
+
+// true = still valid, false = ended by the backend, null = could not tell (e.g. API down).
+const isBackendSessionValid = async (accessToken: string): Promise<boolean | null> => {
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_API_URL}/user/me`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+    });
+    if (res.status === 401 || res.status === 403) return false;
+    return res.ok ? true : null;
+  } catch {
+    return null;
+  }
+};
+
 export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET,
 
@@ -159,14 +178,26 @@ export const authOptions: NextAuthOptions = {
           accessToken: user.accessToken,
           refreshToken: user.refreshToken,
           accessTokenExpires: getTokenExpiry(user.accessToken),
+          lastCheckedAt: Date.now(),
           error: undefined,
         };
       }
+
+      if (token.error || !token.accessToken) return token;
 
       // Refresh the backend access token shortly before it expires.
       const expires = token.accessTokenExpires;
       if (token.refreshToken && expires && Date.now() > expires - 60_000) {
         return refreshBackendToken(token);
+      }
+
+      if (!token.lastCheckedAt || Date.now() - token.lastCheckedAt > SESSION_CHECK_INTERVAL_MS) {
+        const valid = await isBackendSessionValid(token.accessToken);
+        if (valid === false) {
+          // The refresh fails too when the backend ended every session; that sets RefreshTokenError.
+          return refreshBackendToken({ ...token, lastCheckedAt: Date.now() });
+        }
+        return { ...token, lastCheckedAt: Date.now() };
       }
       return token;
     },

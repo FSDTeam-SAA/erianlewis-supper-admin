@@ -85,11 +85,12 @@ const ENTITY_LABELS: Record<string, string> = {
   agent: "Agent",
   admin: "Admin account",
   property: "Listing",
-  platform_config: "Platform config",
+  platform_config: "Settings",
   security_flag: "Security flag",
   legal_documents: "Legal documents",
   plan: "Plan",
   island: "Island",
+  category: "Category",
   review: "Review",
   inquiry: "Inquiry",
 };

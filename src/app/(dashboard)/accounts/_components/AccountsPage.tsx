@@ -25,7 +25,6 @@ interface Account {
   email: string;
   island: string;
   role: string;
-  plan: string;
   status: "active" | "pending_payment" | "suspended";
   listings: number;
 }
@@ -42,12 +41,6 @@ interface ApiAccount {
   } | null;
   business?: {
     operatingLocations?: Array<{ _id: string; name: string }>;
-  } | null;
-  subscription?: {
-    planId?: {
-      title?: string;
-      name?: string;
-    } | null;
   } | null;
 }
 
@@ -169,11 +162,6 @@ function AccountsPage() {
         item?.business?.operatingLocations?.[0]?.name ||
         "N/A";
 
-      const planName =
-        item?.subscription?.planId?.title ||
-        item?.subscription?.planId?.name ||
-        "Free";
-
       const mappedStatus: Account["status"] =
         item.accountStatus === "pending_payment"
           ? "pending_payment"
@@ -189,7 +177,6 @@ function AccountsPage() {
         email: item.email || "N/A",
         island: islandName,
         role: item.role || "N/A",
-        plan: planName,
         status: mappedStatus,
         listings: 0,
       };
@@ -234,9 +221,9 @@ function AccountsPage() {
   const totalPages = paginationInfo?.totalPages ?? 1;
 
   return (
-    <div className="container mx-auto py-8">
+    <div className="container mx-auto py-6 md:py-8 px-3 sm:px-4">
       {/* ── Filter Card ── */}
-      <div className="bg-white !rounded-[12px] border border-gray-200 shadow-[1px_1px_4px_0px_#00000040] p-6 mb-4">
+      <div className="bg-white !rounded-[12px] border border-gray-200 shadow-[1px_1px_4px_0px_#00000040] p-4 md:p-6 mb-4">
         {/* Title */}
         <h1 className="text-2xl font-semibold text-gray-900">Accounts</h1>
         <p className="text-sm text-gray-400 mt-1 mb-5">
@@ -244,9 +231,9 @@ function AccountsPage() {
         </p>
 
         {/* Search + Filters */}
-        <div className="flex items-end gap-3 mb-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-end gap-3 mb-5">
           {/* Search */}
-          <div className="flex-1">
+          <div className="sm:col-span-2 lg:flex-1">
             <label className="text-xs text-gray-500 mb-1 block">Search</label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -263,7 +250,7 @@ function AccountsPage() {
           </div>
 
           {/* Island */}
-          <div className="w-48">
+          <div className="lg:w-48">
             <label className="text-xs text-gray-500 mb-1 block">Island</label>
             <Select
               value={island}
@@ -290,7 +277,7 @@ function AccountsPage() {
           </div>
 
           {/* Status */}
-          <div className="w-48">
+          <div className="lg:w-48">
             <label className="text-xs text-gray-500 mb-1 block">Status</label>
             <Select
               value={status}
@@ -305,14 +292,14 @@ function AccountsPage() {
               <SelectContent>
                 <SelectItem value="all">All Statuses</SelectItem>
                 <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="pending_payment">Pending</SelectItem>
+                <SelectItem value="pending_payment">Pending payment</SelectItem>
                 <SelectItem value="suspended">Suspended</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           {/* Role */}
-          <div className="w-48">
+          <div className="lg:w-48">
             <label className="text-xs text-gray-500 mb-1 block">Role</label>
             <Select
               value={role}
@@ -348,11 +335,11 @@ function AccountsPage() {
         </div>
 
         {/* Pagination row */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-gray-400">
             Showing up to {perPage} per page
           </p>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <span className="text-sm text-gray-500">Per page</span>
             <Select
               value={perPage}
@@ -394,8 +381,8 @@ function AccountsPage() {
       </div>
 
       {/* ── Table ── */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <table className="w-full">
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
+        <table className="w-full min-w-[880px]">
           {/* Head */}
           <thead>
             <tr className="border-b border-gray-100 bg-gray-50">
@@ -406,7 +393,6 @@ function AccountsPage() {
                 "ACCOUNT",
                 "ISLAND",
                 "ROLE",
-                "PLAN",
                 "STATUS",
                 "LISTINGS",
                 "ACTIONS",
@@ -437,9 +423,6 @@ function AccountsPage() {
                     <Skeleton className="h-5 w-20" />
                   </td>
                   <td className="px-4 py-4">
-                    <Skeleton className="h-5 w-20" />
-                  </td>
-                  <td className="px-4 py-4">
                     <Skeleton className="h-5 w-24" />
                   </td>
                   <td className="px-4 py-4">
@@ -455,7 +438,7 @@ function AccountsPage() {
               ))
             ) : tableData.length === 0 ? (
               <tr>
-                <td className="px-4 py-6 text-sm text-gray-500" colSpan={8}>
+                <td className="px-4 py-6 text-sm text-gray-500" colSpan={7}>
                   No accounts found.
                 </td>
               </tr>
@@ -492,11 +475,6 @@ function AccountsPage() {
                   {/* Role */}
                   <td className="px-4 py-4 text-[17px] leading-[120%] font-medium text-[#1C1C1C]">
                     {account.role}
-                  </td>
-
-                  {/* Plan */}
-                  <td className="px-4 py-4 text-[18px] leading-[120%] font-medium text-[#1C1C1C]">
-                    {account.plan}
                   </td>
 
                   {/* Status */}

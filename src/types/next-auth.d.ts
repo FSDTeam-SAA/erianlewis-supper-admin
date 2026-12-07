@@ -39,6 +39,8 @@ declare module "next-auth/jwt" {
     // Backend refresh token; kept in the encrypted session cookie, never exposed to the browser session
     refreshToken?: string | null;
     accessTokenExpires?: number | null;
+    // Last time the backend session was confirmed valid (ms)
+    lastCheckedAt?: number;
     error?: "RefreshTokenError";
   }
 }

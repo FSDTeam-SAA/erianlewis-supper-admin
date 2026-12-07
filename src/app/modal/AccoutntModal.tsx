@@ -80,6 +80,7 @@ const statusClassMap: Record<AccountStatus, string> = {
 
 export function AccoutntModal({ id }: { id: string }) {
   const [open, setOpen] = useState(false);
+  const [confirmActivate, setConfirmActivate] = useState(false);
   const { data: session, status: sessionStatus } = useSession();
   const token = session?.user?.accessToken;
   const queryClient = useQueryClient();
@@ -103,8 +104,9 @@ export function AccoutntModal({ id }: { id: string }) {
   });
 
   const updateStatusMutation = useMutation({
-    mutationFn: async (type: "suspend" | "unsuspend") => {
-      const endpoint = type === "suspend" ? "suspend" : "unsuspend";
+    // "activate" works for both pending_payment and suspended accounts
+    mutationFn: async (type: "suspend" | "activate") => {
+      const endpoint = type;
       const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_API_URL}/user/${id}/${endpoint}`, {
         method: "PUT",
         headers: {
@@ -119,6 +121,7 @@ export function AccoutntModal({ id }: { id: string }) {
       return json;
     },
     onSuccess: (_data, type) => {
+      setConfirmActivate(false);
       toast.success(type === "suspend" ? "Account suspended successfully" : "Account activated successfully");
       queryClient.invalidateQueries({ queryKey: ["account"] });
       queryClient.invalidateQueries({ queryKey: ["account-details", id] });
@@ -139,20 +142,27 @@ export function AccoutntModal({ id }: { id: string }) {
     return src.startsWith("http://") ? src.replace("http://", "https://") : src;
   }, [singleAccount?.profileImage]);
 
-  const accountStatus: AccountStatus = (singleAccount?.accountStatus || "pending_payment") as AccountStatus;
+  // Renters have no accountStatus: they are active.
+  const accountStatus: AccountStatus = (singleAccount?.accountStatus || "active") as AccountStatus;
   const isActive = accountStatus === "active";
   const canSuspend = isActive;
   const canActivate = !isActive;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setConfirmActivate(false);
+      }}
+    >
       <DialogTrigger asChild>
         <button className="text-[20px] leading-[120%] font-semibold text-[#DF2634] hover:text-[#DF2634]/80 transition-colors">
           Manage
         </button>
       </DialogTrigger>
 
-      <DialogContent className="max-w-[560px] p-0 overflow-hidden rounded-2xl [&>button]:hidden">
+      <DialogContent className="w-[calc(100%-1.5rem)] max-w-[560px] p-0 overflow-hidden rounded-2xl [&>button]:hidden">
         <DialogHeader className="sr-only">
           <DialogTitle>Account Management</DialogTitle>
         </DialogHeader>
@@ -187,7 +197,11 @@ export function AccoutntModal({ id }: { id: string }) {
             <div className="grid grid-cols-2 gap-2">
               <Button
                 disabled={!canActivate || updateStatusMutation.isPending}
-                onClick={() => updateStatusMutation.mutate("unsuspend")}
+                onClick={() =>
+                  accountStatus === "pending_payment"
+                    ? setConfirmActivate(true)
+                    : updateStatusMutation.mutate("activate")
+                }
                 className="bg-emerald-500 hover:bg-emerald-600 disabled:bg-emerald-200 disabled:text-emerald-700 text-white h-11 flex items-center gap-2 rounded-lg"
               >
                 <CheckCircle className="w-4 h-4" />
@@ -202,6 +216,27 @@ export function AccoutntModal({ id }: { id: string }) {
                 Suspend
               </Button>
             </div>
+
+            {confirmActivate && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 space-y-3">
+                <p>
+                  This account never completed payment on the platform. Activate it only if payment was
+                  arranged with the client. The account will be able to sign in.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    disabled={updateStatusMutation.isPending}
+                    onClick={() => updateStatusMutation.mutate("activate")}
+                    className="bg-emerald-500 hover:bg-emerald-600 text-white h-9"
+                  >
+                    Yes, activate
+                  </Button>
+                  <Button variant="outline" className="h-9" onClick={() => setConfirmActivate(false)}>
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            )}
 
             <div className="rounded-xl border border-gray-200 bg-white p-4">
               <h3 className="text-sm font-semibold text-gray-900 mb-3">Account Information</h3>
