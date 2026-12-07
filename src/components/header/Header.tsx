@@ -1,5 +1,5 @@
 "use client"
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Shield, Lock } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { useMutation } from "@tanstack/react-query";
@@ -11,6 +11,13 @@ function Header() {
   const token = session?.data?.user?.accessToken;
   const [openAccessModal, setOpenAccessModal] = useState(false);
   const [openLogoutConfirm, setOpenLogoutConfirm] = useState(false);
+
+  // The backend session expired or was ended (e.g. account deactivated): sign in again.
+  useEffect(() => {
+    if (session.data?.error === "RefreshTokenError") {
+      signOut({ callbackUrl: "/signin" });
+    }
+  }, [session.data?.error]);
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
 
