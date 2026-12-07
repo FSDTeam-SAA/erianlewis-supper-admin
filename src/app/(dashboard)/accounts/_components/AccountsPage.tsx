@@ -27,6 +27,7 @@ interface Account {
   role: string;
   status: "active" | "pending_payment" | "suspended";
   listings: number;
+  loginEnabled: boolean;
 }
 
 interface ApiAccount {
@@ -36,6 +37,8 @@ interface ApiAccount {
   email: string;
   role: string;
   accountStatus: "active" | "suspended" | "pending_payment";
+  loginEnabled?: boolean;
+  listingCount?: number;
   individual?: {
     operatingLocations?: Array<{ _id: string; name: string }>;
   } | null;
@@ -60,18 +63,26 @@ interface IslandOption {
   name: string;
 }
 
+const ROLE_LABELS: Record<string, string> = {
+  USER: "Renter / buyer",
+  LANDLORD: "Landlord",
+  AGENCY: "Agency",
+  AGENT: "Agent",
+};
+
 // ── Status Badge ──────────────────────────────────────────────────────────────
-function StatusBadge({ status }: { status: Account["status"] }) {
+function StatusBadge({ status, small = false }: { status: Account["status"]; small?: boolean }) {
   const styles = {
     active: "bg-green-100 text-green-700",
     pending_payment: "bg-yellow-100 text-yellow-700",
     suspended: "bg-red-100 text-red-600",
   };
+  const labels = { active: "Active", pending_payment: "Pending payment", suspended: "Suspended" };
   return (
     <span
-      className={`px-3 py-2 rounded-full text-base font-medium ${styles[status]}`}
+      className={`rounded-full font-medium whitespace-nowrap ${small ? "px-2.5 py-1 text-xs" : "px-3 py-2 text-base"} ${styles[status]}`}
     >
-      {status}
+      {labels[status] ?? status}
     </span>
   );
 }
@@ -178,7 +189,8 @@ function AccountsPage() {
         island: islandName,
         role: item.role || "N/A",
         status: mappedStatus,
-        listings: 0,
+        listings: item.listingCount ?? 0,
+        loginEnabled: item.loginEnabled !== false,
       };
     });
 
@@ -313,8 +325,9 @@ function AccountsPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Roles</SelectItem>
-                <SelectItem value="USER">User</SelectItem>
+                <SelectItem value="USER">Renter / buyer</SelectItem>
                 <SelectItem value="LANDLORD">Landlord</SelectItem>
+                <SelectItem value="AGENCY">Agency</SelectItem>
                 <SelectItem value="AGENT">Agent</SelectItem>
               </SelectContent>
             </Select>
@@ -380,8 +393,50 @@ function AccountsPage() {
         </div>
       </div>
 
-      {/* ── Table ── */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
+      {/* ── Mobile: cards ── */}
+      <div className="md:hidden space-y-3">
+        {isLoading ? (
+          Array.from({ length: 4 }).map((_, index) => (
+            <Skeleton key={index} className="h-36 w-full rounded-xl" />
+          ))
+        ) : tableData.length === 0 ? (
+          <p className="text-sm text-gray-500 bg-white rounded-xl border border-gray-200 p-4">
+            No accounts found.
+          </p>
+        ) : (
+          tableData.map((account) => (
+            <div key={account._id} className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+              <div className="min-w-0">
+                <p className="text-base font-semibold text-[#1C1C1C] break-words">{account.name}</p>
+                <p className="text-sm text-[#7A7A7A] break-all">{account.email}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 whitespace-nowrap">
+                  {ROLE_LABELS[account.role] ?? account.role}
+                </span>
+                <StatusBadge status={account.status} small />
+              </div>
+              <dl className="grid grid-cols-2 gap-2 text-sm">
+                <div>
+                  <dt className="text-xs text-gray-500">Island</dt>
+                  <dd className="text-[#1C1C1C] break-words">{account.island}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-gray-500">Listings</dt>
+                  <dd className="text-[#1C1C1C]">{account.listings}</dd>
+                </div>
+              </dl>
+              {!account.loginEnabled && (
+                <p className="text-xs text-gray-500">Profile only (no login)</p>
+              )}
+              <AccoutntModal id={account?._id} />
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* ── Tablet / desktop: table ── */}
+      <div className="hidden md:block bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
         <table className="w-full min-w-[880px]">
           {/* Head */}
           <thead>
@@ -474,7 +529,10 @@ function AccountsPage() {
 
                   {/* Role */}
                   <td className="px-4 py-4 text-[17px] leading-[120%] font-medium text-[#1C1C1C]">
-                    {account.role}
+                    {ROLE_LABELS[account.role] ?? account.role}
+                    {!account.loginEnabled && (
+                      <p className="text-xs font-normal text-gray-500 mt-1">Profile only</p>
+                    )}
                   </td>
 
                   {/* Status */}

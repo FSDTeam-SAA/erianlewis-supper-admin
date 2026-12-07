@@ -14,6 +14,7 @@ import {
   FileText,
   MessageSquare,
   ShieldCheck,
+  Briefcase,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSuperAdmin } from "@/lib/roles";
@@ -29,6 +30,7 @@ const navItems: NavItem[] = [
   { label: "Command Center", icon: Activity, href: "/" },
   { label: "Island", icon: Map, href: "/island" },
   { label: "Accounts", icon: Users, href: "/accounts" },
+  { label: "Owner Profiles", icon: Briefcase, href: "/owner-profiles" },
   { label: "Category", icon: Map, href: "/category" },
   { label: "Listing", icon: Building2, href: "/listing" },
   { label: "Reviews", icon: Star, href: "/reviews" },
