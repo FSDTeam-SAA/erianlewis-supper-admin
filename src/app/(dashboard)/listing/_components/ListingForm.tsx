@@ -421,7 +421,7 @@ export default function ListingForm({ mode, listingId }: { mode: "create" | "edi
       <Section title="Basic information">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
           <Field label="Listing type" required>
-            <Select value={form.listingType} onValueChange={(v) => set("listingType", v as FormState["listingType"])}>
+            <Select value={form.listingType} onValueChange={(v) => { if (v) set("listingType", v as FormState["listingType"]); }}>
               <SelectTrigger className="!h-10 w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="rent">For rent</SelectItem>
@@ -430,7 +430,7 @@ export default function ListingForm({ mode, listingId }: { mode: "create" | "edi
             </Select>
           </Field>
           <Field label="Status" required hint={form.status === "draft" ? "Drafts are not shown on the website." : undefined}>
-            <Select value={form.status} onValueChange={(v) => set("status", v as FormState["status"])}>
+            <Select value={form.status} onValueChange={(v) => { if (v) set("status", v as FormState["status"]); }}>
               <SelectTrigger className="!h-10 w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="active">Published</SelectItem>
@@ -463,10 +463,10 @@ export default function ListingForm({ mode, listingId }: { mode: "create" | "edi
             <Input inputMode="decimal" value={form.price} onChange={(e) => set("price", e.target.value.replace(/[^0-9.]/g, ""))} className="h-10" />
           </Field>
           <Field label="Currency" required>
-            <Select value={form.currency} onValueChange={(v) => set("currency", v)}>
+            <Select value={form.currency} onValueChange={(v) => { if (v) set("currency", v); }}>
               <SelectTrigger className="!h-10 w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {(CURRENCIES.includes(form.currency) ? CURRENCIES : [form.currency, ...CURRENCIES]).map((c) => (
+                {(!form.currency || CURRENCIES.includes(form.currency) ? CURRENCIES : [form.currency, ...CURRENCIES]).map((c) => (
                   <SelectItem key={c} value={c}>{c}</SelectItem>
                 ))}
               </SelectContent>
@@ -573,11 +573,11 @@ export default function ListingForm({ mode, listingId }: { mode: "create" | "edi
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5">
           <Field label="Parking type">
-            <Select value={form.parkingType} onValueChange={(v) => set("parkingType", v)}>
+            <Select value={form.parkingType} onValueChange={(v) => { if (v) set("parkingType", v); }}>
               <SelectTrigger className="!h-10 w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={NONE}>Not specified</SelectItem>
-                {(PARKING.includes(form.parkingType) || form.parkingType === NONE ? PARKING : [form.parkingType, ...PARKING]).map((p) => (
+                {(!form.parkingType || PARKING.includes(form.parkingType) || form.parkingType === NONE ? PARKING : [form.parkingType, ...PARKING]).map((p) => (
                   <SelectItem key={p} value={p}>{p}</SelectItem>
                 ))}
               </SelectContent>
