@@ -1,12 +1,6 @@
-import React from 'react'
-import EditListingPage from '../../_components/EditListingPage'
+import ListingForm from "../../_components/ListingForm";
 
-function page() {
-  return (
-    <div>
-        <EditListingPage />
-    </div>
-  )
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <ListingForm mode="edit" listingId={id} />;
 }
-
-export default page

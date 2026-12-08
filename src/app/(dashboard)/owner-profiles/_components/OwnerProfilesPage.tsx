@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { ExternalLink, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import React, { useMemo, useRef, useState } from "react";
+import { ExternalLink, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
@@ -192,7 +192,7 @@ const toFormValues = (role: OwnerRole, p?: OwnerProfile): FormValues => ({
 });
 
 function ProfileForm({
-  initial, editing, options, agencies, islands, submitting, onSubmit, onCancel,
+  initial, editing, options, agencies, islands, submitting, onSubmit, onCancel, onUploadLogo,
 }: {
   initial: FormValues;
   editing: OwnerProfile | null;
@@ -202,8 +202,28 @@ function ProfileForm({
   submitting: boolean;
   onSubmit: (body: Record<string, unknown>) => void;
   onCancel: () => void;
+  onUploadLogo: (file: File) => Promise<string>;
 }) {
   const [v, setV] = useState<FormValues>(initial);
+  const [uploading, setUploading] = useState(false);
+  const logoInput = useRef<HTMLInputElement>(null);
+
+  const uploadLogo = async (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return toast.error("Choose an image file");
+    if (file.size > 5 * 1024 * 1024) return toast.error("Logo must be 5 MB or smaller");
+    setUploading(true);
+    try {
+      const url = await onUploadLogo(file);
+      setV((prev) => ({ ...prev, logo: url }));
+      toast.success("Logo uploaded");
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setUploading(false);
+      if (logoInput.current) logoInput.current.value = "";
+    }
+  };
   const set = (key: keyof FormValues) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setV((prev) => ({ ...prev, [key]: e.target.value }));
   const hasPublicPage = v.role === "AGENCY" || v.role === "AGENT";
@@ -277,7 +297,7 @@ function ProfileForm({
 
       {v.role === "AGENT" && (
         <Field label="Agency (optional)" hint="The agent's listings also appear on the agency's page.">
-          <Select value={v.agencyId} onValueChange={(agencyId) => setV((prev) => ({ ...prev, agencyId }))}>
+          <Select value={v.agencyId} onValueChange={(agencyId) => { if (agencyId) setV((prev) => ({ ...prev, agencyId })); }}>
             <SelectTrigger className="!h-10 w-full"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value={NONE}>No agency (independent)</SelectItem>
@@ -305,8 +325,11 @@ function ProfileForm({
       <Field label="Website (optional)" hint="Linked from the public profile page.">
         <Input value={v.websiteUrl} onChange={set("websiteUrl")} placeholder="https://example.com" autoComplete="off" className="h-10" />
       </Field>
-      <Field label="Logo image URL (optional)">
-        <div className="flex items-center gap-3">
+      <Field
+        label="Logo (optional)"
+        hint={editing ? "Upload an image (up to 5 MB) or paste an image address." : "Paste an image address, or upload a file after the profile is created."}
+      >
+        <div className="flex items-center gap-2">
           <Input value={v.logo} onChange={set("logo")} placeholder="https://…/logo.png" autoComplete="off" className="h-10 min-w-0" />
           {/^https?:\/\//i.test(v.logo) && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -314,6 +337,14 @@ function ProfileForm({
           )}
         </div>
       </Field>
+      {editing && (
+        <div>
+          <input ref={logoInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" className="hidden" onChange={(e) => uploadLogo(e.target.files?.[0])} />
+          <Button type="button" variant="outline" className="h-9" disabled={uploading} onClick={() => logoInput.current?.click()}>
+            <Upload className="w-4 h-4" /> {uploading ? "Uploading…" : "Upload logo"}
+          </Button>
+        </div>
+      )}
       {hasPublicPage && (
         <Field label="Profile address" hint={`Website page: /${v.role === "AGENCY" ? "agencies" : "agents"}/${v.slug || "…"} — leave empty to create it from the name. Changing it breaks old links.`}>
           <Input value={v.slug} onChange={set("slug")} placeholder="created from the name" autoComplete="off" className="h-10" />
@@ -587,6 +618,20 @@ export default function OwnerProfilesPage() {
                 islands={islands}
                 submitting={mutation.isPending}
                 onCancel={close}
+                onUploadLogo={async (file) => {
+                  if (dialog.type !== "edit") throw new Error("Save the profile first");
+                  const fd = new FormData();
+                  fd.append("logo", file);
+                  const res = await fetch(`${API}/owner-profiles/${dialog.profile._id}/logo`, {
+                    method: "POST",
+                    headers: { Authorization: `Bearer ${token}` },
+                    body: fd,
+                  });
+                  const json = await res.json().catch(() => null);
+                  if (!res.ok || !json?.status) throw new Error(json?.message || "Upload failed");
+                  queryClient.invalidateQueries({ queryKey: ["owner-profiles"] });
+                  return (json.data as OwnerProfile).logo;
+                }}
                 onSubmit={(body) => dialog.type === "create"
                   ? mutation.mutate({ path: "/owner-profiles", method: "POST", body, success: "Profile created" })
                   : mutation.mutate({ path: `/owner-profiles/${dialog.profile._id}`, method: "PUT", body, success: "Profile updated" })}

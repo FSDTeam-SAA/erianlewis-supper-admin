@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface Props {
   pin: { lat: number; lng: number } | null;
@@ -14,6 +14,7 @@ export default function MapPicker({ pin, onPinChange }: Props) {
   const mapRef = useRef<any>(null);
   const markerRef = useRef<any>(null);
   const initializedRef = useRef(false); // guard against StrictMode double-call
+  const [mapReady, setMapReady] = useState(false); // re-sync a pin set before the map loaded
 
   useEffect(() => {
     // Prevent double-init (React StrictMode runs effects twice in dev)
@@ -53,6 +54,7 @@ export default function MapPicker({ pin, onPinChange }: Props) {
       }).addTo(map);
 
       mapRef.current = map;
+      setMapReady(true);
 
       // Click on map → drop/move pin
       map.on("click", (e: any) => {
@@ -112,7 +114,7 @@ export default function MapPicker({ pin, onPinChange }: Props) {
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pin]);
+  }, [pin, mapReady]);
 
   return (
     <>
