@@ -25,9 +25,9 @@ interface Account {
   email: string;
   island: string;
   role: string;
-  plan: string;
   status: "active" | "pending_payment" | "suspended";
   listings: number;
+  loginEnabled: boolean;
 }
 
 interface ApiAccount {
@@ -37,17 +37,13 @@ interface ApiAccount {
   email: string;
   role: string;
   accountStatus: "active" | "suspended" | "pending_payment";
+  loginEnabled?: boolean;
+  listingCount?: number;
   individual?: {
     operatingLocations?: Array<{ _id: string; name: string }>;
   } | null;
   business?: {
     operatingLocations?: Array<{ _id: string; name: string }>;
-  } | null;
-  subscription?: {
-    planId?: {
-      title?: string;
-      name?: string;
-    } | null;
   } | null;
 }
 
@@ -67,18 +63,26 @@ interface IslandOption {
   name: string;
 }
 
+const ROLE_LABELS: Record<string, string> = {
+  USER: "Renter / buyer",
+  LANDLORD: "Landlord",
+  AGENCY: "Agency",
+  AGENT: "Agent",
+};
+
 // ── Status Badge ──────────────────────────────────────────────────────────────
-function StatusBadge({ status }: { status: Account["status"] }) {
+function StatusBadge({ status, small = false }: { status: Account["status"]; small?: boolean }) {
   const styles = {
     active: "bg-green-100 text-green-700",
     pending_payment: "bg-yellow-100 text-yellow-700",
     suspended: "bg-red-100 text-red-600",
   };
+  const labels = { active: "Active", pending_payment: "Pending payment", suspended: "Suspended" };
   return (
     <span
-      className={`px-3 py-2 rounded-full text-base font-medium ${styles[status]}`}
+      className={`rounded-full font-medium whitespace-nowrap ${small ? "px-2.5 py-1 text-xs" : "px-3 py-2 text-base"} ${styles[status]}`}
     >
-      {status}
+      {labels[status] ?? status}
     </span>
   );
 }
@@ -169,11 +173,6 @@ function AccountsPage() {
         item?.business?.operatingLocations?.[0]?.name ||
         "N/A";
 
-      const planName =
-        item?.subscription?.planId?.title ||
-        item?.subscription?.planId?.name ||
-        "Free";
-
       const mappedStatus: Account["status"] =
         item.accountStatus === "pending_payment"
           ? "pending_payment"
@@ -189,9 +188,9 @@ function AccountsPage() {
         email: item.email || "N/A",
         island: islandName,
         role: item.role || "N/A",
-        plan: planName,
         status: mappedStatus,
-        listings: 0,
+        listings: item.listingCount ?? 0,
+        loginEnabled: item.loginEnabled !== false,
       };
     });
 
@@ -234,9 +233,9 @@ function AccountsPage() {
   const totalPages = paginationInfo?.totalPages ?? 1;
 
   return (
-    <div className="container mx-auto py-8">
+    <div className="container mx-auto py-6 md:py-8 px-3 sm:px-4">
       {/* ── Filter Card ── */}
-      <div className="bg-white !rounded-[12px] border border-gray-200 shadow-[1px_1px_4px_0px_#00000040] p-6 mb-4">
+      <div className="bg-white !rounded-[12px] border border-gray-200 shadow-[1px_1px_4px_0px_#00000040] p-4 md:p-6 mb-4">
         {/* Title */}
         <h1 className="text-2xl font-semibold text-gray-900">Accounts</h1>
         <p className="text-sm text-gray-400 mt-1 mb-5">
@@ -244,9 +243,9 @@ function AccountsPage() {
         </p>
 
         {/* Search + Filters */}
-        <div className="flex items-end gap-3 mb-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-end gap-3 mb-5">
           {/* Search */}
-          <div className="flex-1">
+          <div className="sm:col-span-2 lg:flex-1">
             <label className="text-xs text-gray-500 mb-1 block">Search</label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -263,7 +262,7 @@ function AccountsPage() {
           </div>
 
           {/* Island */}
-          <div className="w-48">
+          <div className="lg:w-48">
             <label className="text-xs text-gray-500 mb-1 block">Island</label>
             <Select
               value={island}
@@ -290,7 +289,7 @@ function AccountsPage() {
           </div>
 
           {/* Status */}
-          <div className="w-48">
+          <div className="lg:w-48">
             <label className="text-xs text-gray-500 mb-1 block">Status</label>
             <Select
               value={status}
@@ -305,14 +304,14 @@ function AccountsPage() {
               <SelectContent>
                 <SelectItem value="all">All Statuses</SelectItem>
                 <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="pending_payment">Pending</SelectItem>
+                <SelectItem value="pending_payment">Pending payment</SelectItem>
                 <SelectItem value="suspended">Suspended</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           {/* Role */}
-          <div className="w-48">
+          <div className="lg:w-48">
             <label className="text-xs text-gray-500 mb-1 block">Role</label>
             <Select
               value={role}
@@ -326,8 +325,9 @@ function AccountsPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Roles</SelectItem>
-                <SelectItem value="USER">User</SelectItem>
+                <SelectItem value="USER">Renter / buyer</SelectItem>
                 <SelectItem value="LANDLORD">Landlord</SelectItem>
+                <SelectItem value="AGENCY">Agency</SelectItem>
                 <SelectItem value="AGENT">Agent</SelectItem>
               </SelectContent>
             </Select>
@@ -348,11 +348,11 @@ function AccountsPage() {
         </div>
 
         {/* Pagination row */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-gray-400">
             Showing up to {perPage} per page
           </p>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <span className="text-sm text-gray-500">Per page</span>
             <Select
               value={perPage}
@@ -393,9 +393,51 @@ function AccountsPage() {
         </div>
       </div>
 
-      {/* ── Table ── */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <table className="w-full">
+      {/* ── Mobile: cards ── */}
+      <div className="md:hidden space-y-3">
+        {isLoading ? (
+          Array.from({ length: 4 }).map((_, index) => (
+            <Skeleton key={index} className="h-36 w-full rounded-xl" />
+          ))
+        ) : tableData.length === 0 ? (
+          <p className="text-sm text-gray-500 bg-white rounded-xl border border-gray-200 p-4">
+            No accounts found.
+          </p>
+        ) : (
+          tableData.map((account) => (
+            <div key={account._id} className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+              <div className="min-w-0">
+                <p className="text-base font-semibold text-[#1C1C1C] break-words">{account.name}</p>
+                <p className="text-sm text-[#7A7A7A] break-all">{account.email}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 whitespace-nowrap">
+                  {ROLE_LABELS[account.role] ?? account.role}
+                </span>
+                <StatusBadge status={account.status} small />
+              </div>
+              <dl className="grid grid-cols-2 gap-2 text-sm">
+                <div>
+                  <dt className="text-xs text-gray-500">Island</dt>
+                  <dd className="text-[#1C1C1C] break-words">{account.island}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-gray-500">Listings</dt>
+                  <dd className="text-[#1C1C1C]">{account.listings}</dd>
+                </div>
+              </dl>
+              {!account.loginEnabled && (
+                <p className="text-xs text-gray-500">Profile only (no login)</p>
+              )}
+              <AccoutntModal id={account?._id} />
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* ── Tablet / desktop: table ── */}
+      <div className="hidden md:block bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
+        <table className="w-full min-w-[880px]">
           {/* Head */}
           <thead>
             <tr className="border-b border-gray-100 bg-gray-50">
@@ -406,7 +448,6 @@ function AccountsPage() {
                 "ACCOUNT",
                 "ISLAND",
                 "ROLE",
-                "PLAN",
                 "STATUS",
                 "LISTINGS",
                 "ACTIONS",
@@ -437,9 +478,6 @@ function AccountsPage() {
                     <Skeleton className="h-5 w-20" />
                   </td>
                   <td className="px-4 py-4">
-                    <Skeleton className="h-5 w-20" />
-                  </td>
-                  <td className="px-4 py-4">
                     <Skeleton className="h-5 w-24" />
                   </td>
                   <td className="px-4 py-4">
@@ -455,7 +493,7 @@ function AccountsPage() {
               ))
             ) : tableData.length === 0 ? (
               <tr>
-                <td className="px-4 py-6 text-sm text-gray-500" colSpan={8}>
+                <td className="px-4 py-6 text-sm text-gray-500" colSpan={7}>
                   No accounts found.
                 </td>
               </tr>
@@ -491,12 +529,10 @@ function AccountsPage() {
 
                   {/* Role */}
                   <td className="px-4 py-4 text-[17px] leading-[120%] font-medium text-[#1C1C1C]">
-                    {account.role}
-                  </td>
-
-                  {/* Plan */}
-                  <td className="px-4 py-4 text-[18px] leading-[120%] font-medium text-[#1C1C1C]">
-                    {account.plan}
+                    {ROLE_LABELS[account.role] ?? account.role}
+                    {!account.loginEnabled && (
+                      <p className="text-xs font-normal text-gray-500 mt-1">Profile only</p>
+                    )}
                   </td>
 
                   {/* Status */}

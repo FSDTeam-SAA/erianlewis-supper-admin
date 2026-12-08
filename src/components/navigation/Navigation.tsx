@@ -3,31 +3,40 @@
 import React, { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
 import {
   Activity,
   Map,
   Users,
   Building2,
   Star,
-  DollarSign,
-  CreditCard,
   Mail,
   FileText,
   MessageSquare,
+  ShieldCheck,
+  Briefcase,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isSuperAdmin } from "@/lib/roles";
 
-const navItems = [
-  { label: "Commend Center", icon: Activity, href: "/" },
+type NavItem = {
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  href: string;
+  superAdminOnly?: boolean;
+};
+
+const navItems: NavItem[] = [
+  { label: "Command Center", icon: Activity, href: "/" },
   { label: "Island", icon: Map, href: "/island" },
   { label: "Accounts", icon: Users, href: "/accounts" },
+  { label: "Owner Profiles", icon: Briefcase, href: "/owner-profiles" },
   { label: "Category", icon: Map, href: "/category" },
   { label: "Listing", icon: Building2, href: "/listing" },
   { label: "Reviews", icon: Star, href: "/reviews" },
-  { label: "Billing", icon: DollarSign, href: "/billing" },
-  { label: "Manage Plans", icon: CreditCard, href: "/plan" },
   { label: "Management Inquires", icon: Mail, href: "/inquires" },
-  { label: "Audit Logs", icon: FileText, href: "/audit-logs" },
+  { label: "Admins", icon: ShieldCheck, href: "/admins", superAdminOnly: true },
+  { label: "Activity Log", icon: FileText, href: "/activity-log", superAdminOnly: true },
   { label: "Communication Log", icon: MessageSquare, href: "/communication-log" },
   { label: "Security", icon: MessageSquare, href: "/security" },
   { label: "Data Export", icon: MessageSquare, href: "/data-export" },
@@ -38,6 +47,9 @@ const navItems = [
 function Navigation() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+  const { data: session } = useSession();
+  const superAdmin = isSuperAdmin(session?.user?.role);
+  const visibleItems = navItems.filter((item) => !item.superAdminOnly || superAdmin);
 
   return (
     <nav className="sticky top-0 z-50 bg-white">
@@ -47,8 +59,9 @@ function Navigation() {
             ref={scrollRef}
             className="flex items-end gap-3 overflow-x-auto flex-1 scroll-smooth no-scrollbar"
           >
-            {navItems.map(({ label, icon: Icon, href }) => {
-              const isActive = pathname === href;
+            {visibleItems.map(({ label, icon: Icon, href }) => {
+              const isActive =
+                pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
               return (
                 <Link

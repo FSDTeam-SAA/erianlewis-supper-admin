@@ -7,6 +7,7 @@ import RecentPlatformActivity from "./_components/RecentPlatformActivity";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isSuperAdmin } from "@/lib/roles";
 
 function DashboardSkeleton() {
   return (
@@ -58,16 +59,23 @@ function Page() {
   if (status === "loading") return <DashboardSkeleton />;
 
   return (
-    <div className="container mx-auto">
-      <CommendCenter summary={commandCenterData?.summary} listings={commandCenterData?.listings} isLoading={isLoading} />
+    <div className="container mx-auto px-3 sm:px-4">
+      <CommendCenter
+        summary={commandCenterData?.summary}
+        accounts={commandCenterData?.accounts}
+        listings={commandCenterData?.listings}
+        isLoading={isLoading}
+      />
       {!isLoading && (
         <>
           <AbandonedSignups
-            subscriptionBreakdown={commandCenterData?.subscriptionBreakdown}
             listingsByIsland={commandCenterData?.listingsByIsland}
             accountsByIsland={commandCenterData?.accountsByIsland}
           />
-          <RecentPlatformActivity recentActivity={commandCenterData?.recentActivity} />
+          {/* Recent activity comes from the activity log: super admin only */}
+          {isSuperAdmin(session?.user?.role) && (
+            <RecentPlatformActivity recentActivity={commandCenterData?.recentActivity} />
+          )}
         </>
       )}
     </div>

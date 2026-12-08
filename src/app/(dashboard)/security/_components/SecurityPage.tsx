@@ -23,7 +23,6 @@ interface SecurityFlagRow {
   account: string;
   island: string;
   role: string;
-  plan: string;
   status: FlagStatus;
   listings: number;
 }
@@ -37,12 +36,6 @@ interface ApiFlag {
     email?: string;
     role?: string;
     listingCount?: number;
-    subscription?: {
-      planId?: {
-        title?: string;
-        name?: string;
-      };
-    };
     individual?: {
       operatingLocations?: Array<{ name?: string }>;
     } | null;
@@ -164,10 +157,6 @@ function SecurityPage() {
           account,
           island,
           role: flag.user?.role || "N/A",
-          plan:
-            flag.user?.subscription?.planId?.title ||
-            flag.user?.subscription?.planId?.name ||
-            "Free",
           status: flag.resolved ? "resolved" : "open",
           listings: flag.user?.listingCount || 0,
         };
@@ -191,17 +180,17 @@ function SecurityPage() {
   const openCount = flags.filter((f) => f.status === "open").length;
 
   return (
-    <div className="container mx-auto py-8 h-screen">
+    <div className="container mx-auto px-3 sm:px-4 py-6 sm:py-8">
       {/* ── Header ── */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 mb-4">
-        <div className="flex items-start justify-between mb-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between mb-4">
           <div>
             <h1 className="text-2xl font-semibold text-gray-900">Security</h1>
             <p className="text-sm text-gray-400 mt-1">
               {openCount} open/ {flags.length} total &nbsp;•&nbsp; user #{userFilter || "all"}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -222,7 +211,7 @@ function SecurityPage() {
 
         {/* ── Filters ── */}
         <div className="">
-          <div className="flex items-end gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             {/* Status Filter */}
             <div className="w-full">
               <label className="text-xs text-gray-500 mb-1 block">
@@ -304,8 +293,8 @@ function SecurityPage() {
       </div>
 
       {/* ── Table ── */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <table className="w-full">
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
+        <table className="w-full min-w-[760px]">
           <thead>
             <tr className="border-b border-gray-100 bg-gray-50">
               <th className="w-10 px-4 py-3">
@@ -315,7 +304,6 @@ function SecurityPage() {
                 "ACCOUNT",
                 "ISLAND",
                 "ROLE",
-                "PLAN",
                 "STATUS",
                 "LISTINGS",
                 "ACTIONS",
@@ -345,7 +333,6 @@ function SecurityPage() {
                   {flag.island}
                 </td>
                 <td className="px-4 py-4 text-sm text-gray-600">{flag.role}</td>
-                <td className="px-4 py-4 text-sm text-gray-600">{flag.plan}</td>
                 <td className="px-4 py-4">
                   <StatusBadge status={flag.status} />
                 </td>
@@ -378,7 +365,7 @@ function SecurityPage() {
             {flags.length === 0 && (
               <tr>
                 <td
-                  colSpan={8}
+                  colSpan={7}
                   className="px-4 py-12 text-center text-sm text-gray-400"
                 >
                   No Security Flags Found

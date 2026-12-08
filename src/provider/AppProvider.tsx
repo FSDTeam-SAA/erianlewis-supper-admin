@@ -12,7 +12,10 @@ const AppProvider = ({ children }: Props) => {
   const queryClient = new QueryClient();
   return (
     <QueryClientProvider client={queryClient}>
-      <SessionProvider>{children}</SessionProvider>
+      {/* Re-reads the session every minute so an admin who was deactivated is signed out. */}
+      <SessionProvider refetchInterval={60} refetchOnWindowFocus>
+        {children}
+      </SessionProvider>
 
       <Toaster richColors position="top-right" />
     </QueryClientProvider>

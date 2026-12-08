@@ -1,12 +1,6 @@
-import React from 'react'
-import AuditLogs from './_components/AuditLogs'
+import { redirect } from "next/navigation";
 
-function page() {
-  return (
-    <div>
-        <AuditLogs />
-    </div>
-  )
+// The audit log is now the super-admin Activity Log.
+export default function Page() {
+  redirect("/activity-log");
 }
-
-export default page
