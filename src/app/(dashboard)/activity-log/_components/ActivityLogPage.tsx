@@ -93,6 +93,7 @@ const ENTITY_LABELS: Record<string, string> = {
   category: "Category",
   review: "Review",
   inquiry: "Inquiry",
+  viewing_request: "Viewing request",
 };
 
 const PAGE_SIZE_OPTIONS = ["10", "25", "50", "100"];

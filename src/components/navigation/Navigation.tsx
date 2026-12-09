@@ -15,6 +15,7 @@ import {
   MessageSquare,
   ShieldCheck,
   Briefcase,
+  CalendarCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSuperAdmin } from "@/lib/roles";
@@ -34,7 +35,8 @@ const navItems: NavItem[] = [
   { label: "Category", icon: Map, href: "/category" },
   { label: "Listing", icon: Building2, href: "/listing" },
   { label: "Reviews", icon: Star, href: "/reviews" },
-  { label: "Management Inquires", icon: Mail, href: "/inquires" },
+  { label: "Inquiries", icon: Mail, href: "/inquires" },
+  { label: "Viewing Requests", icon: CalendarCheck, href: "/viewing-requests" },
   { label: "Admins", icon: ShieldCheck, href: "/admins", superAdminOnly: true },
   { label: "Activity Log", icon: FileText, href: "/activity-log", superAdminOnly: true },
   { label: "Communication Log", icon: MessageSquare, href: "/communication-log" },

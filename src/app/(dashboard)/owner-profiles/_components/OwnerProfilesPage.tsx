@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { ExternalLink, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
@@ -43,7 +43,6 @@ export interface OwnerProfile {
   bio: string;
   slug: string | null;
   badge: string;
-  pricingTier: string | null;
   websiteUrl: string;
   logo: string;
   profileImage: string;
@@ -61,7 +60,6 @@ interface ProfilesResponse {
   paginationInfo: { currentPage: number; totalPages: number; totalData: number; hasNextPage: boolean; hasPrevPage: boolean };
 }
 
-interface Options { roles: OwnerRole[]; pricingTiers: { value: string; label: string }[] }
 interface IslandOption { _id: string; name: string }
 
 type Dialogs = { type: "create" } | { type: "edit"; profile: OwnerProfile } | { type: "delete"; profile: OwnerProfile } | null;
@@ -126,20 +124,16 @@ function Pill({ className, children }: { className: string; children: React.Reac
   return <span className={`px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap ${className}`}>{children}</span>;
 }
 
-function Badges({ profile, tierLabel }: { profile: OwnerProfile; tierLabel: (v: string | null) => string | null }) {
-  const tier = tierLabel(profile.pricingTier);
+function Badges({ profile }: { profile: OwnerProfile }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       <Pill className={ROLE_STYLE[profile.role]}>{ROLE_LABEL[profile.role]}</Pill>
       {profile.badge && <Pill className="bg-orange-100 text-orange-700">{profile.badge}</Pill>}
-      {tier && <Pill className="bg-gray-100 text-gray-700">{tier}</Pill>}
       {profile.accountStatus === "suspended" && <Pill className="bg-red-100 text-red-700">Suspended</Pill>}
       {profile.accountStatus === "pending_payment" && <Pill className="bg-yellow-100 text-yellow-700">Pending activation</Pill>}
     </div>
   );
 }
-
-const loginText = (p: OwnerProfile) => (p.loginEnabled ? "Has a login" : "Profile only (no login)");
 
 function PublicLink({ profile }: { profile: OwnerProfile }) {
   const path = PUBLIC_PATH[profile.role];
@@ -164,7 +158,6 @@ interface FormValues {
   phone: string;
   agencyId: string;
   badge: string;
-  pricingTier: string;
   websiteUrl: string;
   logo: string;
   slug: string;
@@ -183,7 +176,6 @@ const toFormValues = (role: OwnerRole, p?: OwnerProfile): FormValues => ({
   phone: p?.phone ?? "",
   agencyId: p?.agency?._id ?? NONE,
   badge: p?.badge ?? "",
-  pricingTier: p?.pricingTier ?? NONE,
   websiteUrl: p?.websiteUrl ?? "",
   logo: p?.logo ?? "",
   slug: p?.slug ?? "",
@@ -192,11 +184,10 @@ const toFormValues = (role: OwnerRole, p?: OwnerProfile): FormValues => ({
 });
 
 function ProfileForm({
-  initial, editing, options, agencies, islands, submitting, onSubmit, onCancel, onUploadLogo,
+  initial, editing, agencies, islands, submitting, onSubmit, onCancel, onUploadLogo,
 }: {
   initial: FormValues;
   editing: OwnerProfile | null;
-  options?: Options;
   agencies: OwnerProfile[];
   islands: IslandOption[];
   submitting: boolean;
@@ -246,7 +237,6 @@ function ProfileForm({
       phone: v.phone.trim(),
       agencyId: v.role === "AGENT" ? (v.agencyId === NONE ? null : v.agencyId) : null,
       badge: v.badge.trim(),
-      pricingTier: v.pricingTier === NONE ? null : v.pricingTier,
       websiteUrl: v.websiteUrl.trim(),
       logo: v.logo.trim(),
       slug: hasPublicPage ? v.slug.trim().toLowerCase() || undefined : undefined,
@@ -287,7 +277,7 @@ function ProfileForm({
         </Field>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Field label="Email" hint={editing?.loginEnabled ? "This account signs in with this email." : "Contact email; not shown on the website."}>
+        <Field label="Email" hint="Contact email for the Alora team; not shown on the website. Owners do not sign in.">
           <Input type="email" value={v.email} onChange={set("email")} autoComplete="off" className="h-10" />
         </Field>
         <Field label="Phone (optional)">
@@ -307,20 +297,9 @@ function ProfileForm({
         </Field>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Field label="Badge (optional)" hint='Short label on the website, e.g. "Top agency".'>
-          <Input value={v.badge} onChange={set("badge")} maxLength={40} autoComplete="off" className="h-10" />
-        </Field>
-        <Field label="Pricing tier" hint="Stored for your records only.">
-          <Select value={v.pricingTier} onValueChange={(pricingTier) => setV((prev) => ({ ...prev, pricingTier }))}>
-            <SelectTrigger className="!h-10 w-full"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NONE}>None</SelectItem>
-              {(options?.pricingTiers ?? []).map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </Field>
-      </div>
+      <Field label="Badge (optional)" hint='Short label on the website, e.g. "Top agency".'>
+        <Input value={v.badge} onChange={set("badge")} maxLength={40} autoComplete="off" className="h-10" />
+      </Field>
 
       <Field label="Website (optional)" hint="Linked from the public profile page.">
         <Input value={v.websiteUrl} onChange={set("websiteUrl")} placeholder="https://example.com" autoComplete="off" className="h-10" />
@@ -368,7 +347,7 @@ function ProfileForm({
       )}
       {!editing && (
         <p className="text-xs text-gray-500 bg-gray-50 rounded-lg p-3">
-          New profiles are managed by the Alora team and cannot sign in.
+          Landlords, agencies and agents do not sign in. The Alora team manages their profiles, listings, inquiries and viewings.
         </p>
       )}
       <DialogFooter className="pt-2 gap-2">
@@ -389,18 +368,11 @@ export default function OwnerProfilesPage() {
 
   const [tab, setTab] = useState<OwnerRole>("AGENCY");
   const [search, setSearch] = useState("");
-  const [tier, setTier] = useState("all");
   const [page, setPage] = useState(1);
   const [dialog, setDialog] = useState<Dialogs>(null);
   const close = () => setDialog(null);
   const tabInfo = TABS.find((t) => t.role === tab)!;
 
-  const { data: options } = useQuery({
-    queryKey: ["owner-profile-options", token],
-    enabled: ready,
-    staleTime: 10 * 60 * 1000,
-    queryFn: () => request<Options>(token, "/owner-profiles/options"),
-  });
   const { data: islands = [] } = useQuery({
     queryKey: ["island-options", token],
     enabled: ready,
@@ -414,12 +386,11 @@ export default function OwnerProfilesPage() {
   const agencies = agenciesData?.profiles ?? [];
 
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ["owner-profiles", token, tab, page, search, tier],
+    queryKey: ["owner-profiles", token, tab, page, search],
     enabled: ready,
     queryFn: () => {
       const params = new URLSearchParams({ role: tab, page: String(page), limit: "25" });
       if (search.trim()) params.set("search", search.trim());
-      if (tier !== "all") params.set("pricingTier", tier);
       return request<ProfilesResponse>(token, `/owner-profiles?${params.toString()}`);
     },
   });
@@ -436,14 +407,9 @@ export default function OwnerProfilesPage() {
     onError: (err: Error) => toast.error(err.message),
   });
 
-  const tierLabel = useMemo(() => {
-    const labels = new Map((options?.pricingTiers ?? []).map((t) => [t.value, t.label]));
-    return (value: string | null) => (value ? labels.get(value) ?? value : null);
-  }, [options]);
-
   const profiles = data?.profiles ?? [];
   const pagination = data?.paginationInfo;
-  const isFiltered = !!search || tier !== "all";
+  const isFiltered = !!search;
 
   const relation = (p: OwnerProfile) => {
     if (p.role === "AGENCY") return `${p.agentCount} agent${p.agentCount === 1 ? "" : "s"}`;
@@ -492,7 +458,7 @@ export default function OwnerProfilesPage() {
           ))}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-[1fr_200px] lg:grid-cols-[1fr_200px_auto] gap-3 mt-4 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 mt-4 items-end">
           <Field label="Search">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -504,17 +470,8 @@ export default function OwnerProfilesPage() {
               />
             </div>
           </Field>
-          <Field label="Pricing tier">
-            <Select value={tier} onValueChange={(value) => { setTier(value); setPage(1); }}>
-              <SelectTrigger className="!h-10 w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All tiers</SelectItem>
-                {(options?.pricingTiers ?? []).map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </Field>
           {isFiltered && (
-            <Button variant="outline" className="h-10" onClick={() => { setSearch(""); setTier("all"); setPage(1); }}>
+            <Button variant="outline" className="h-10" onClick={() => { setSearch(""); setPage(1); }}>
               Clear filters
             </Button>
           )}
@@ -539,11 +496,10 @@ export default function OwnerProfilesPage() {
                     <PublicLink profile={p} />
                   </div>
                 </div>
-                <Badges profile={p} tierLabel={tierLabel} />
+                <Badges profile={p} />
                 <p className="text-sm text-gray-600">
                   {p.listingCount} listing{p.listingCount === 1 ? "" : "s"} · {relation(p)}
                 </p>
-                <p className="text-xs text-gray-500">{loginText(p)}</p>
                 {actions(p)}
               </div>
             ))}
@@ -551,24 +507,23 @@ export default function OwnerProfilesPage() {
 
       {/* Tablet / desktop: table */}
       <div className="hidden md:block bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
-        <table className="w-full min-w-[900px]">
+        <table className="w-full min-w-[780px]">
           <thead>
             <tr className="border-b border-gray-100 bg-gray-50 text-left text-sm font-semibold text-[#8B8B8B]">
               <th className="px-4 py-3">PROFILE</th>
               <th className="px-4 py-3">TYPE</th>
               <th className="px-4 py-3">{tab === "AGENCY" ? "AGENTS" : tab === "AGENT" ? "AGENCY" : "ISLANDS"}</th>
               <th className="px-4 py-3">LISTINGS</th>
-              <th className="px-4 py-3">LOGIN</th>
               <th className="px-4 py-3">ACTIONS</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
             {isLoading
               ? Array.from({ length: 4 }).map((_, i) => (
-                <tr key={i}><td colSpan={6} className="px-4 py-4"><Skeleton className="h-8 w-full" /></td></tr>
+                <tr key={i}><td colSpan={5} className="px-4 py-4"><Skeleton className="h-8 w-full" /></td></tr>
               ))
               : profiles.length === 0
-                ? <tr><td colSpan={6} className="px-4 py-6 text-sm text-gray-500">No {tabInfo.label.toLowerCase()} found.</td></tr>
+                ? <tr><td colSpan={5} className="px-4 py-6 text-sm text-gray-500">No {tabInfo.label.toLowerCase()} found.</td></tr>
                 : profiles.map((p) => (
                   <tr key={p._id} className="hover:bg-gray-50 align-top">
                     <td className="px-4 py-4">
@@ -581,10 +536,9 @@ export default function OwnerProfilesPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-4"><Badges profile={p} tierLabel={tierLabel} /></td>
+                    <td className="px-4 py-4"><Badges profile={p} /></td>
                     <td className="px-4 py-4 text-sm text-gray-700">{relation(p).replace(/^Agency: /, "")}</td>
                     <td className="px-4 py-4 text-sm text-gray-700">{p.listingCount}</td>
-                    <td className="px-4 py-4 text-xs text-gray-500 max-w-[140px]">{loginText(p)}</td>
                     <td className="px-4 py-4">{actions(p)}</td>
                   </tr>
                 ))}
@@ -613,7 +567,6 @@ export default function OwnerProfilesPage() {
               <ProfileForm
                 initial={toFormValues(tab, dialog.type === "edit" ? dialog.profile : undefined)}
                 editing={dialog.type === "edit" ? dialog.profile : null}
-                options={options}
                 agencies={agencies}
                 islands={islands}
                 submitting={mutation.isPending}
@@ -648,7 +601,7 @@ export default function OwnerProfilesPage() {
                     ? `${dialog.profile.displayName} still has ${dialog.profile.listingCount} listing(s). Move them to another owner or delete them first.`
                     : dialog.profile.role === "AGENCY" && dialog.profile.agentCount > 0
                       ? `${dialog.profile.displayName} has ${dialog.profile.agentCount} linked agent(s). Unlink them first.`
-                      : `${dialog.profile.displayName} will be removed from the website${dialog.profile.loginEnabled ? " and can no longer sign in" : ""}. The record is kept in the activity log.`}
+                      : `${dialog.profile.displayName} will be removed from the website. The record is kept in the activity log.`}
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter className="gap-2">

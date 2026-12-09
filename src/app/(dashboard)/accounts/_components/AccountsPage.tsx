@@ -190,7 +190,8 @@ function AccountsPage() {
         role: item.role || "N/A",
         status: mappedStatus,
         listings: item.listingCount ?? 0,
-        loginEnabled: item.loginEnabled !== false,
+        // Landlords, agencies and agents never sign in (client decision, Dec 8).
+        loginEnabled: item.loginEnabled !== false && !["LANDLORD", "AGENCY", "AGENT"].includes(item.role),
       };
     });
 
@@ -427,7 +428,7 @@ function AccountsPage() {
                 </div>
               </dl>
               {!account.loginEnabled && (
-                <p className="text-xs text-gray-500">Profile only (no login)</p>
+                <p className="text-xs text-gray-500">No login (managed by the Alora team)</p>
               )}
               <AccoutntModal id={account?._id} />
             </div>
@@ -531,7 +532,7 @@ function AccountsPage() {
                   <td className="px-4 py-4 text-[17px] leading-[120%] font-medium text-[#1C1C1C]">
                     {ROLE_LABELS[account.role] ?? account.role}
                     {!account.loginEnabled && (
-                      <p className="text-xs font-normal text-gray-500 mt-1">Profile only</p>
+                      <p className="text-xs font-normal text-gray-500 mt-1">No login</p>
                     )}
                   </td>
 
